@@ -1,315 +1,325 @@
+// Презентация УИРС «Сестринский уход при заболеваниях органов кроветворения у детей»
+// Оформление по образцу: белый фон, Times New Roman, чёрные рамки, фото с подписями, источники внизу.
 const pptxgen = require("pptxgenjs");
-const React = require("react");
-const RDS = require("react-dom/server");
 const sharp = require("sharp");
-const fa = require("react-icons/fa");
 const path = require("path");
-const { applyTheme } = require("/root/.claude/skills/synced/17dca9c0-5094-4e43-8cac-6b8bbe6f2b6b_ec31d81a-465c-42de-ae7e-9951f1ec21f8/pptx/scripts/apply_theme.js");
 
 const DIR = "/home/user/https-shop4764.wordpress.com-/uirs/pres";
 const OUT = path.join(DIR, "Prezentaciya-UIRS-krovetvorenie.pptx");
+const F = "Times New Roman";
+const K = { black: "000000", grey: "808080", dgrey: "404040", fill: "EFEFEF", white: "FFFFFF", red: "A3122A" };
 
-const THEME = {
-  name: "Кровь",
-  headFontFace: "Times New Roman",
-  bodyFontFace: "Times New Roman",
-  colors: {
-    dk1: "1F1A1C", lt1: "FFFFFF", dk2: "7A0E1E", lt2: "F7EEF0",
-    accent1: "A3122A", accent2: "2F3C7E", accent3: "D98A97", accent4: "5B6475",
-    accent5: "E9C7CD", accent6: "2E7D5B", hlink: "2F3C7E", folHlink: "6D2E46",
-  },
-};
-const HEX = { red: "A3122A", dark: "7A0E1E", pale: "F7EEF0", navy: "2F3C7E", white: "FFFFFF", text: "1F1A1C", grey: "5B6475" };
-
-async function icon(name, color) {
-  const svg = RDS.renderToStaticMarkup(React.createElement(fa[name], { color: "#" + color, size: 256 }));
-  const buf = await sharp(Buffer.from(svg)).png().toBuffer();
-  return "image/png;base64," + buf.toString("base64");
-}
-async function crop(file, l, t, w, h) {
-  const buf = await sharp(path.join(DIR, file)).extract({ left: l, top: t, width: w, height: h }).jpeg({ quality: 85 }).toBuffer();
+// Вырезать область изображения под нужные пропорции (по центру области)
+async function crop(file, [l, t, w, h], aspect) {
+  if (aspect) {
+    if (w / h > aspect) { const nw = Math.round(h * aspect); l += Math.round((w - nw) / 2); w = nw; }
+    else { const nh = Math.round(w / aspect); t += Math.round((h - nh) / 2); h = nh; }
+  }
+  const buf = await sharp(path.join(DIR, file + ".jpg")).extract({ left: l, top: t, width: w, height: h }).jpeg({ quality: 88 }).toBuffer();
   return "image/jpeg;base64," + buf.toString("base64");
 }
 
 (async () => {
   const pres = new pptxgen();
-  pres.layout = "LAYOUT_16x9";
-  pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
+  pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
+  pres.theme = { headFontFace: F, bodyFontFace: F };
   pres.title = "Сестринский уход при заболеваниях органов кроветворения у детей";
-  const C = pres.SchemeColor;
+  pres.author = "Диалло Идриса";
 
-  pres.defineSlideMaster({
-    title: "TITLE_DARK",
-    background: { color: C.text2 },
-    objects: [],
-  });
   pres.defineSlideMaster({
     title: "CONTENT",
-    background: { color: C.background1 },
-    objects: [
-      { placeholder: { options: { name: "title", type: "title", x: 0.5, y: 0.25, w: 9, h: 0.75, fontFace: THEME.headFontFace, fontSize: 30, bold: true, color: C.text2, valign: "middle", margin: 0 }, text: "" } },
-    ],
-    slideNumber: { x: 9.2, y: 5.2, w: 0.5, h: 0.3, fontSize: 10, color: C.accent5 },
+    background: { color: K.white },
+    slideNumber: { x: 12.2, y: 7.02, w: 0.75, h: 0.3, fontFace: F, fontSize: 11, color: K.grey, align: "right" },
   });
+  pres.defineSlideMaster({ title: "PLAIN", background: { color: K.white } });
 
-  const card = (s, x, y, w, h, name) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, {
-    x, y, w, h, rectRadius: 0.12, fill: { color: C.background2 }, line: { color: C.background2 }, objectName: name,
-  });
-  const circleIcon = async (s, x, y, d, ic, name) => {
-    s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: name + " circle" });
-    s.addImage({ data: await icon(ic, "FFFFFF"), x: x + d * 0.25, y: y + d * 0.25, w: d * 0.5, h: d * 0.5, objectName: name + " icon", altText: "" });
+  const T = (s, text, o) => s.addText(text, Object.assign({ fontFace: F, color: K.black, margin: 0, isTextBox: true, valign: "top" }, o));
+  const head = (s, eyebrow, title) => {
+    if (eyebrow) T(s, eyebrow, { x: 0.6, y: 0.32, w: 12.1, h: 0.3, fontSize: 13, bold: true, color: K.grey, charSpacing: 1 });
+    T(s, title, { x: 0.6, y: 0.6, w: 12.1, h: 0.65, fontSize: 30, bold: true, valign: "middle" });
   };
-  const src = (s, t) => s.addText(t, { x: 0.5, y: 5.2, w: 8.4, h: 0.3, fontSize: 10, italic: true, color: C.accent4, margin: 0, isTextBox: true, objectName: "source" });
-
-  // 1. Title
-  pres.addSection({ title: "Введение" });
-  let s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Введение" });
-  s.addImage({ data: await crop("a22.jpg", 150, 0, 800, 700), x: 6.2, y: 0.9, w: 3.3, h: 2.89, rounding: true, objectName: "blood smear", altText: "Мазок крови при анемии" });
-  s.addText("Учебно-исследовательская работа", { x: 0.6, y: 0.7, w: 5.4, h: 0.4, fontSize: 14, color: C.accent5, charSpacing: 2, margin: 0, isTextBox: true });
-  s.addText("Сестринский уход при заболеваниях органов кроветворения у детей", { x: 0.6, y: 1.2, w: 5.4, h: 2.4, fontFace: THEME.headFontFace, fontSize: 30, bold: true, color: C.background1, valign: "top", margin: 0, isTextBox: true });
-  s.addText([
-    { text: "Выполнил(а): студент(ка) группы ____  ________________", options: { breakLine: true } },
-    { text: "Руководитель: Шарифова Лайла Видади кызы", options: { breakLine: true } },
-    { text: "КрасГМУ им. проф. В.Ф. Войно-Ясенецкого, Фармацевтический колледж · Красноярск, 2026" },
-  ], { x: 0.6, y: 4.0, w: 8.8, h: 1.1, fontSize: 13, color: C.background1, paraSpaceAfter: 4, margin: 0, isTextBox: true });
-  s.addNotes("Здравствуйте! Тема моей работы: «Сестринский уход при заболеваниях органов кроветворения у детей».");
-
-  // 2. Актуальность + цель
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Введение" });
-  s.addText("Актуальность и цель работы", { placeholder: "title" });
-  const stats = [
-    ["40 %", "детей 6–59 месяцев в мире страдают анемией (ВОЗ)"],
-    ["89,3 %", "случаев ЖДА — дети 0–14 лет"],
-    ["≈ 4", "ребёнка из 100 000 заболевают острым лейкозом"],
-    ["80–100", "новых случаев рака у детей в год в Красноярском крае"],
-  ];
-  stats.forEach(([n, l], i) => {
-    const x = 0.5 + i * 2.3;
-    card(s, x, 1.25, 2.1, 2.1, "stat card " + (i + 1));
-    s.addText(n, { x: x + 0.15, y: 1.4, w: 1.8, h: 0.75, fontFace: THEME.headFontFace, fontSize: 32, bold: true, color: C.accent1, margin: 0, isTextBox: true });
-    s.addText(l, { x: x + 0.15, y: 2.2, w: 1.8, h: 1.05, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+  const src = (s, t) => T(s, "Источники: " + t, { x: 0.6, y: 6.95, w: 11.5, h: 0.35, fontSize: 11, italic: true, color: K.grey, valign: "middle" });
+  const box = (s, x, y, w, h, fill, name) => s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: fill || K.white }, line: { color: K.black, width: fill === K.fill ? 0 : 1.25 }, objectName: name || "box" });
+  const pic = async (s, file, region, x, y, w, h, caption, alt) => {
+    s.addImage({ data: await crop(file, region, w / h), x, y, w, h, altText: alt || caption || "", objectName: "photo " + file });
+    s.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { type: "none" }, line: { color: K.grey, width: 0.75 }, objectName: "photo frame" });
+    if (caption) T(s, caption, { x, y: y + h + 0.06, w, h: 0.32, fontSize: 12, italic: true, color: K.dgrey, align: "center" });
+  };
+  // Список: [ [жирное, обычное], ... ]
+  const bullets = (items, o = {}) => items.flatMap(([b, r], i) => {
+    const last = i === items.length - 1;
+    const bl = o.num ? { type: "number" } : { code: "2022" };
+    return [
+      { text: b, options: { bold: true, bullet: bl, paraSpaceAfter: o.space ?? 8 } },
+      { text: r, options: { breakLine: !last } },
+    ];
   });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.5, y: 3.6, w: 9, h: 1.4, rectRadius: 0.12, fill: { color: C.text2 }, line: { color: C.text2 }, objectName: "goal card" });
-  s.addText([
-    { text: "Цель: ", options: { bold: true, color: C.accent5 } },
-    { text: "изучить особенности сестринского ухода при заболеваниях органов кроветворения у детей.", options: { color: C.background1, breakLine: true } },
-    { text: "План: ", options: { bold: true, color: C.accent5 } },
-    { text: "общие сведения → примеры болезней (ЖДА, лейкоз, геморрагические диатезы) → сестринский уход.", options: { color: C.background1 } },
-  ], { x: 0.75, y: 3.7, w: 8.5, h: 1.2, fontSize: 15, valign: "middle", paraSpaceAfter: 6, margin: 0, isTextBox: true });
-  src(s, "Источники: ВОЗ (2023); клин. рекомендации «ОЛЛ» (2024); презентация к лекции № 6");
-  s.addNotes("Заболевания крови часто встречаются у детей. Анемией страдает около половины детей в мире. 89,3 % случаев железодефицитной анемии — это дети до 14 лет. В Красноярском крае каждый год выявляют 80–100 новых случаев рака у детей, чаще всего это болезни крови. Геморрагическими диатезами в мире страдают около 5 миллионов человек. Цель моей работы — изучить особенности организации сестринского процесса при работе с детьми с патологией органов кроветворения. Сначала я расскажу об этой патологии в общем, потом приведу три примера болезней, а в конце расскажу о сестринском процессе.");
+  // ---------- 1. Титульный ----------
+  let s = pres.addSlide({ masterName: "PLAIN" });
+  T(s, "Федеральное государственное бюджетное образовательное учреждение\nвысшего образования «Красноярский государственный медицинский университет\nимени профессора В.Ф. Войно-Ясенецкого»\nМинистерства здравоохранения Российской Федерации\nФармацевтический колледж",
+    { x: 0.8, y: 0.3, w: 11.7, h: 1.55, fontSize: 14, align: "center", color: K.dgrey });
+  T(s, "УЧЕБНО-ИССЛЕДОВАТЕЛЬСКАЯ РАБОТА", { x: 0.8, y: 2.05, w: 11.7, h: 0.4, fontSize: 18, bold: true, align: "center" });
+  T(s, "Сестринский уход при заболеваниях органов кроветворения у детей", { x: 0.8, y: 2.55, w: 11.7, h: 1.0, fontSize: 34, bold: true, align: "center", valign: "middle" });
+  T(s, [
+    { text: "Специальность 34.02.01 Сестринское дело", options: { breakLine: true } },
+    { text: "МДК «Сестринский уход и реабилитация пациентов терапевтического профиля разных возрастных групп». Раздел 2. Сестринский уход в педиатрии" },
+  ], { x: 0.8, y: 3.85, w: 11.7, h: 0.9, fontSize: 14, color: K.dgrey, paraSpaceAfter: 4 });
+  T(s, [
+    { text: "Выполнил: Диалло Идриса", options: { breakLine: true } },
+    { text: "Группа: 212", options: { breakLine: true } },
+    { text: "Руководитель: Шарифова Лайла Видади кызы" },
+  ], { x: 7.3, y: 5.05, w: 5.4, h: 1.1, fontSize: 16, paraSpaceAfter: 4 });
+  T(s, "Красноярск, 2026", { x: 0.8, y: 6.6, w: 11.7, h: 0.4, fontSize: 16, align: "center" });
+  s.addNotes("Здравствуйте! Меня зовут Диалло Идриса. Тема моей учебно-исследовательской работы — «Сестринский уход при заболеваниях органов кроветворения у детей». Руководитель — Шарифова Лайла Видади кызы.");
 
-  // 3. Общее
-  pres.addSection({ title: "Общие сведения" });
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Общие сведения" });
-  s.addText("Заболевания органов кроветворения", { placeholder: "title" });
-  card(s, 0.5, 1.25, 3.7, 3.0, "general card");
-  s.addText([
-    { text: "Кроветворение до рождения", options: { bold: true, color: C.text2, fontSize: 16, breakLine: true } },
-    { text: "с 19-го дня — мегалобластический период", options: { bullet: true, breakLine: true } },
-    { text: "с 6 недель — печёночный", options: { bullet: true, breakLine: true } },
-    { text: "с 4–5 месяцев — костномозговой", options: { bullet: true, breakLine: true } },
-    { text: "После рождения — красный костный мозг. Нормы крови зависят от возраста." },
-  ], { x: 0.7, y: 1.4, w: 3.3, h: 2.75, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
-  const groups = [
-    ["FaTint", "Анемии", "мало эритроцитов и гемоглобина"],
-    ["FaDna", "Гемобластозы (лейкоз)", "опухоль кроветворной ткани"],
-    ["FaBandAid", "Геморрагические диатезы", "склонность к кровотечениям"],
+  // ---------- 2. Содержание ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, null, "Содержание");
+  const toc = [
+    ["Введение: актуальность, цель и задачи", "сл. 3–4"],
+    ["Кроветворение и кровь у детей", "сл. 5"],
+    ["Железодефицитная анемия", "сл. 6"],
+    ["Лейкоз", "сл. 7"],
+    ["Геморрагические диатезы", "сл. 8"],
+    ["Сестринский уход при заболеваниях крови", "сл. 9"],
+    ["Неотложная помощь и обучение семьи", "сл. 10"],
+    ["Заключение и источники", "сл. 11–12"],
   ];
-  s.addText("Три группы болезней", { x: 4.5, y: 1.25, w: 5, h: 0.4, fontSize: 16, bold: true, color: C.text2, margin: 0, isTextBox: true });
-  for (let i = 0; i < groups.length; i++) {
-    const y = 1.75 + i * 0.85;
-    await circleIcon(s, 4.5, y, 0.65, groups[i][0], "group " + i);
-    s.addText([
-      { text: groups[i][1], options: { bold: true, color: C.text1, fontSize: 15, breakLine: true } },
-      { text: groups[i][2], options: { color: C.text1, fontSize: 14 } },
-    ], { x: 5.3, y: y - 0.02, w: 4.2, h: 0.7, valign: "middle", margin: 0, isTextBox: true });
-  }
-  s.addText([
-    { text: "Общие признаки: ", options: { bold: true, color: C.accent1 } },
-    { text: "бледность, слабость, кровоточивость, частые инфекции. Болезни длятся долго." },
-  ], { x: 0.5, y: 4.45, w: 9, h: 0.5, fontSize: 14, color: C.text1, margin: 0, isTextBox: true });
-  src(s, "Источники: учебный материал «Сестринский уход при заболеваниях органов кроветворения у детей»; лекция № 6");
-  s.addNotes("Сначала общие сведения. До рождения кроветворение проходит три периода: с 19-го дня — мегалобластический, с 6 недель — печёночный, с 4–5 месяцев — костномозговой. После рождения главный орган кроветворения — красный костный мозг. Нормы крови у детей зависят от возраста. Болезни органов кроветворения делят на три группы: анемии — когда мало эритроцитов и гемоглобина; гемобластозы, например лейкоз, — это опухоль кроветворной ткани; и геморрагические диатезы — склонность к кровотечениям. Общие признаки — бледность, слабость, кровоточивость, частые инфекции. Эти болезни длятся долго.");
+  toc.forEach(([t, n], i) => {
+    const col = Math.floor(i / 4), row = i % 4;
+    const x = 0.6 + col * 6.2, y = 1.5 + row * 1.3;
+    box(s, x, y, 5.93, 1.05, K.white, "toc " + (i + 1));
+    s.addShape(pres.shapes.OVAL, { x: x + 0.18, y: y + 0.245, w: 0.56, h: 0.56, fill: { color: K.white }, line: { color: K.black, width: 1.25 }, objectName: "toc num " + (i + 1) });
+    T(s, String(i + 1), { x: x + 0.18, y: y + 0.245, w: 0.56, h: 0.56, fontSize: 18, bold: true, align: "center", valign: "middle" });
+    T(s, t, { x: x + 0.95, y, w: 3.95, h: 1.05, fontSize: 18, bold: true, valign: "middle" });
+    T(s, n, { x: x + 4.9, y, w: 0.9, h: 1.05, fontSize: 14, color: K.dgrey, align: "right", valign: "middle" });
+  });
+  s.addNotes("Работа состоит из введения, теоретической части с тремя примерами заболеваний, части о деятельности медицинской сестры, заключения и списка источников.");
 
-  // 4. Пример 1: ЖДА
-  pres.addSection({ title: "Примеры" });
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Примеры" });
-  s.addText("Пример 1. Анемия (ЖДА)", { placeholder: "title" });
-  s.addImage({ data: await crop("a22.jpg", 150, 0, 800, 700), x: 0.5, y: 1.3, w: 3.0, h: 2.63, rounding: true, objectName: "anemia smear", altText: "Мазок крови при анемии" });
-  s.addText("Мазок крови: эритроциты разного размера и формы", { x: 0.5, y: 4.05, w: 3.0, h: 0.5, fontSize: 11, italic: true, color: C.accent4, margin: 0, isTextBox: true });
-  card(s, 3.85, 1.25, 5.65, 0.95, "def card");
-  s.addText("Мало железа в организме → плохо образуются гемоглобин и эритроциты. Анемия: Hb < 110 г/л до 5 лет, < 115 г/л в 6–11 лет.", { x: 4.05, y: 1.3, w: 5.25, h: 0.85, fontSize: 14, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
-  s.addText([
-    { text: "Причины", options: { bold: true, color: C.text2, fontSize: 15, breakLine: true } },
-    { text: "до рождения: анемия у мамы, недоношенность", options: { bullet: true, breakLine: true } },
-    { text: "в родах: кровопотеря", options: { bullet: true, breakLine: true } },
-    { text: "после: коровье молоко, поздний прикорм, кровотечения", options: { bullet: true } },
-  ], { x: 3.85, y: 2.4, w: 2.75, h: 2.3, fontSize: 14, color: C.text1, valign: "top", paraSpaceAfter: 3, margin: 0, isTextBox: true });
-  s.addText([
-    { text: "Признаки", options: { bold: true, color: C.text2, fontSize: 15, breakLine: true } },
-    { text: "бледность, симптом Филатова", options: { bullet: true, breakLine: true } },
-    { text: "слабость, утомляемость", options: { bullet: true, breakLine: true } },
-    { text: "ломкие волосы и ногти", options: { bullet: true, breakLine: true } },
-    { text: "плохой аппетит", options: { bullet: true } },
-  ], { x: 6.75, y: 2.4, w: 2.75, h: 2.3, fontSize: 14, color: C.text1, valign: "top", paraSpaceAfter: 3, margin: 0, isTextBox: true });
-  src(s, "Источники: клин. рекомендации «ЖДА» (2021); учебный материал гр. 306; лекция № 6");
-  s.addNotes("Первый пример — железодефицитная анемия, самая частая анемия у детей. В организме мало железа, поэтому плохо образуются гемоглобин и эритроциты. Анемию ставят, если гемоглобин ниже 110 г/л у детей до 5 лет и ниже 115 г/л в 6–11 лет. Причины бывают до рождения — анемия у мамы, недоношенность; в родах — кровопотеря; после рождения — кормление коровьим молоком, поздний прикорм, кровотечения. Признаки: бледность, симптом Филатова — бледные мочки ушей на свет, слабость, ломкие волосы и ногти, плохой аппетит. На фото — мазок крови: эритроциты разного размера и формы.");
+  // ---------- 3. Актуальность ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ВВЕДЕНИЕ", "Актуальность темы");
+  box(s, 0.6, 1.45, 6.3, 1.25, K.white, "definition");
+  T(s, [{ text: "Кроветворение (гемопоэз)", options: { bold: true } }, { text: " — образование клеток крови. У детей органы кроветворения незрелые и легко повреждаются." }],
+    { x: 0.8, y: 1.45, w: 5.9, h: 1.25, fontSize: 18, valign: "middle" });
+  T(s, bullets([
+    ["40 % детей 6–59 месяцев", " в мире страдают анемией (ВОЗ)."],
+    ["Анемии — 1-е место", " среди болезней крови у детей, геморрагические диатезы — 2-е."],
+    ["Острый лейкоз", " — самый частый рак у детей: ≈ 4 на 100 000."],
+    ["80–100 новых случаев", " рака у детей в год в Красноярском крае."],
+    ["Медицинская сестра", " рядом с ребёнком больше всех."],
+  ]), { x: 0.6, y: 2.95, w: 6.3, h: 3.85, fontSize: 18 });
+  await pic(s, "a20", [140, 110, 960, 715], 7.2, 1.45, 5.53, 4.9, "Забор крови из пальца у ребёнка");
+  src(s, "ВОЗ, 2023; КР «Острый лимфобластный лейкоз», 2024; учебный материал гр. 306; презентация к лекции № 6");
+  s.addNotes("Болезни крови занимают значительное место в заболеваемости детей. По данным ВОЗ, анемией страдают 40 % детей в возрасте от 6 месяцев до 5 лет. Анемии — на первом месте среди болезней крови у детей, на втором — геморрагические диатезы. Острый лейкоз — самый частый рак у детей, им заболевают примерно 4 ребёнка из 100 000. В Красноярском крае каждый год выявляют 80–100 новых случаев рака у детей. Эти болезни длятся долго, и медицинская сестра всё время рядом с ребёнком.");
 
-  // 5. Пример 2: Лейкоз
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Примеры" });
-  s.addText("Пример 2. Лейкоз", { placeholder: "title" });
-  s.addImage({ data: await crop("a39.jpg", 0, 60, 1100, 765), x: 0.5, y: 1.25, w: 4.0, h: 2.78, objectName: "leukemia symptoms", altText: "Симптомы лейкоза" });
-  card(s, 4.8, 1.25, 4.7, 0.95, "def card");
-  s.addText("Злокачественная болезнь кроветворной ткани. Начинается в костном мозге, потом поражает другие органы.", { x: 5.0, y: 1.3, w: 4.3, h: 0.85, fontSize: 14, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
-  const syn = [
-    ["Анемический", "бледность, слабость"],
-    ["Костно-суставной", "боли в костях"],
-    ["Пролиферативный", "большие печень, селезёнка, лимфоузлы"],
-    ["Геморрагический", "кровотечения, синяки"],
-  ];
-  syn.forEach((t, i) => {
+  // ---------- 4. Цель и задачи ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ВВЕДЕНИЕ", "Цель и задачи работы");
+  box(s, 0.6, 1.45, 12.13, 0.85, K.white, "goal");
+  T(s, [{ text: "Цель: ", options: { bold: true } }, { text: "изучить особенности сестринского ухода при заболеваниях органов кроветворения у детей и определить роль медицинской сестры в уходе за ребёнком." }],
+    { x: 0.8, y: 1.45, w: 11.75, h: 0.85, fontSize: 18, valign: "middle" });
+  T(s, "Задачи", { x: 0.6, y: 2.55, w: 7.6, h: 0.4, fontSize: 20, bold: true });
+  T(s, [
+    "Изучить особенности кроветворения и крови у детей.",
+    "Изучить железодефицитную анемию, лейкоз и геморрагические диатезы.",
+    "Выявить основные проблемы пациентов.",
+    "Описать особенности сестринского ухода при каждом заболевании.",
+    "Разобрать сестринский процесс на примере ситуационной задачи.",
+    "Составить памятки для родителей.",
+  ].map((t, i, a) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < a.length - 1, paraSpaceAfter: 6 } })),
+    { x: 0.6, y: 3.0, w: 7.6, h: 3.8, fontSize: 18 });
+  box(s, 8.6, 2.65, 4.13, 1.5, K.white, "object");
+  T(s, [{ text: "Объект исследования: ", options: { bold: true } }, { text: "дети с заболеваниями органов кроветворения." }], { x: 8.8, y: 2.65, w: 3.75, h: 1.5, fontSize: 16, valign: "middle" });
+  box(s, 8.6, 4.4, 4.13, 1.9, K.white, "subject");
+  T(s, [{ text: "Предмет исследования: ", options: { bold: true } }, { text: "сестринский уход при железодефицитной анемии, лейкозе и геморрагических диатезах." }], { x: 8.8, y: 4.4, w: 3.75, h: 1.9, fontSize: 16, valign: "middle" });
+  s.addNotes("Цель работы — изучить особенности сестринского ухода при заболеваниях органов кроветворения у детей и определить роль медицинской сестры. Для этого я поставил шесть задач: изучить особенности кроветворения у детей; изучить три заболевания — железодефицитную анемию, лейкоз и геморрагические диатезы; выявить проблемы пациентов; описать уход; разобрать ситуационную задачу и составить памятки для родителей.");
+
+  // ---------- 5. Кроветворение ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ТЕОРЕТИЧЕСКАЯ ЧАСТЬ", "Кроветворение и кровь у детей");
+  const per = [["19-й день", "Мегалобластический период: первые примитивные клетки крови"], ["6 недель", "Печёночный период; с 3–4 месяцев включается селезёнка"], ["4–5 месяцев", "Костномозговой период — постепенно становится главным"]];
+  per.forEach(([a, b], i) => {
+    const y = 1.45 + i * 1.32;
+    box(s, 0.6, y, 5.6, 1.17, K.white, "period " + i);
+    T(s, a, { x: 0.8, y: y + 0.1, w: 5.2, h: 0.4, fontSize: 20, bold: true });
+    T(s, b, { x: 0.8, y: y + 0.5, w: 5.2, h: 0.6, fontSize: 16 });
+  });
+  s.addShape(pres.shapes.RECTANGLE, { x: 0.6, y: 5.45, w: 5.6, h: 1.3, fill: { color: K.fill }, line: { color: K.fill }, objectName: "after birth" });
+  T(s, [{ text: "После рождения", options: { bold: true, breakLine: true } }, { text: "красный костный мозг во всех костях; к 12–15 годам — только в плоских костях." }], { x: 0.8, y: 5.5, w: 5.2, h: 1.2, fontSize: 16, valign: "middle" });
+  const HC = (t) => ({ text: t, options: { bold: true, fontFace: F, fontSize: 15, fill: { color: K.fill }, align: "center", valign: "middle" } });
+  const C = (t, b) => ({ text: t, options: { fontFace: F, fontSize: 15, bold: !!b, align: b ? "left" : "center", valign: "middle" } });
+  s.addTable([
+    [HC("Показатель"), HC("Новорождённый"), HC("До 1 года"), HC("Старше 1 года")],
+    [C("Гемоглобин, г/л", 1), C("170–240"), C("110 и более"), C("110–120 и более")],
+    [C("Эритроциты, ·10¹²/л", 1), C("5–7"), C("4,0"), C("4,5")],
+    [C("Лейкоциты, ·10⁹/л", 1), C("10–30"), C("6–8"), C("6–8")],
+    [C("СОЭ, мм/ч", 1), C("2–3"), C("3–5"), C("4–10")],
+  ], { x: 6.6, y: 1.45, w: 6.13, colW: [2.0, 1.45, 1.23, 1.45], rowH: 0.62, border: { type: "solid", pt: 1, color: K.black }, color: K.black, objectName: "norms table" });
+  box(s, 6.6, 4.85, 6.13, 1.9, K.white, "groups");
+  T(s, [
+    { text: "Три группы болезней", options: { bold: true, breakLine: true } },
+    { text: "анемии — мало эритроцитов и гемоглобина;", options: { bullet: { code: "2022" }, breakLine: true } },
+    { text: "гемобластозы (лейкоз) — опухоль кроветворной ткани;", options: { bullet: { code: "2022" }, breakLine: true } },
+    { text: "геморрагические диатезы — склонность к кровотечениям.", options: { bullet: { code: "2022" } } },
+  ], { x: 6.8, y: 4.9, w: 5.75, h: 1.8, fontSize: 16, paraSpaceAfter: 3, valign: "middle" });
+  src(s, "учебный материал «Сестринский уход при заболеваниях органов кроветворения у детей», гр. 306; лекция № 6");
+  s.addNotes("До рождения кроветворение проходит три периода: с 19-го дня — мегалобластический, с 6 недель — печёночный, с 4–5 месяцев — костномозговой. После рождения главный орган кроветворения — красный костный мозг, к 12–15 годам он остаётся только в плоских костях. Нормы крови зависят от возраста: у новорождённого гемоглобин 170–240 г/л, у детей старше года — 110–120. Болезни органов кроветворения делят на три группы: анемии, гемобластозы, например лейкоз, и геморрагические диатезы. Дальше я рассмотрю один пример из каждой группы.");
+
+  // ---------- 6. ЖДА ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ТЕОРЕТИЧЕСКАЯ ЧАСТЬ", "Железодефицитная анемия");
+  await pic(s, "a22", [150, 0, 800, 650], 0.6, 1.45, 3.4, 2.35, "Мазок крови: эритроциты разного размера");
+  await pic(s, "a17", [0, 0, 500, 620], 0.6, 4.25, 3.4, 2.35, "Бледность кожи у ребёнка");
+  T(s, bullets([
+    ["Определение:", " мало железа в организме → плохо образуются гемоглобин и эритроциты."],
+    ["Причины:", " до рождения — анемия у мамы, недоношенность; в родах — кровопотеря; после — коровье молоко, поздний прикорм."],
+    ["Признаки:", " бледность, симптом Филатова (бледные мочки ушей на просвет), слабость, ломкие ногти и волосы, плохой аппетит."],
+    ["Лечение:", " питание, режим, препараты железа не меньше 3 месяцев."],
+  ], { space: 10 }), { x: 4.35, y: 1.45, w: 4.6, h: 5.35, fontSize: 17 });
+  const HC2 = (t) => ({ text: t, options: { bold: true, fontFace: F, fontSize: 14, fill: { color: K.fill }, align: "center", valign: "middle" } });
+  const C2 = (t) => ({ text: t, options: { fontFace: F, fontSize: 14, align: "center", valign: "middle" } });
+  T(s, "Анемия, если Hb ниже:", { x: 9.3, y: 1.45, w: 3.43, h: 0.35, fontSize: 16, bold: true });
+  s.addTable([[HC2("Возраст"), HC2("Hb, г/л")], [C2("1 мес – 5 лет"), C2("110")], [C2("6–11 лет"), C2("115")], [C2("12–14 лет"), C2("120")]],
+    { x: 9.3, y: 1.85, w: 3.43, colW: [2.03, 1.4], rowH: 0.45, border: { type: "solid", pt: 1, color: K.black }, color: K.black, objectName: "hb table" });
+  T(s, "Степени тяжести:", { x: 9.3, y: 4.0, w: 3.43, h: 0.35, fontSize: 16, bold: true });
+  s.addTable([[HC2("Степень"), HC2("Hb, г/л")], [C2("Лёгкая"), C2("90–110")], [C2("Средняя"), C2("70–89")], [C2("Тяжёлая"), C2("< 70")]],
+    { x: 9.3, y: 4.4, w: 3.43, colW: [2.03, 1.4], rowH: 0.45, border: { type: "solid", pt: 1, color: K.black }, color: K.black, objectName: "severity table" });
+  src(s, "КР «Железодефицитная анемия», 2021; учебный материал гр. 306; лекция № 6");
+  s.addNotes("Первый пример — железодефицитная анемия, самая частая анемия у детей. В организме мало железа, поэтому плохо образуются гемоглобин и эритроциты. Анемию ставят, если гемоглобин ниже 110 г/л у детей до 5 лет и ниже 115 г/л в 6–11 лет. Причины бывают до рождения, во время родов и после рождения. Признаки: бледность, симптом Филатова — бледные мочки ушей на просвет, слабость, ломкие ногти и волосы, плохой аппетит. По степени тяжести анемия бывает лёгкой, средней и тяжёлой. Лечат питанием, режимом и препаратами железа не меньше трёх месяцев.");
+
+  // ---------- 7. Лейкоз ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ТЕОРЕТИЧЕСКАЯ ЧАСТЬ", "Лейкоз");
+  box(s, 0.6, 1.45, 7.0, 1.05, K.white, "definition");
+  T(s, [{ text: "Лейкоз", options: { bold: true } }, { text: " — злокачественная болезнь кроветворной ткани. Начинается в костном мозге, потом поражает другие органы." }],
+    { x: 0.8, y: 1.45, w: 6.6, h: 1.05, fontSize: 17, valign: "middle" });
+  const synd = [["Анемический", "бледность, слабость"], ["Костно-суставной", "боли в костях и суставах"], ["Пролиферативный", "увеличены печень, селезёнка, лимфоузлы"], ["Геморрагический", "кровотечения, синяки"]];
+  synd.forEach(([a, b], i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    const x = 4.8 + col * 2.4, y = 2.4 + row * 1.05;
-    card(s, x, y, 2.3, 0.9, "syn " + i);
-    s.addText([
-      { text: t[0], options: { bold: true, color: C.text2, fontSize: 14, breakLine: true } },
-      { text: t[1], options: { fontSize: 12, color: C.text1 } },
-    ], { x: x + 0.12, y: y + 0.05, w: 2.06, h: 0.8, valign: "middle", margin: 0, isTextBox: true });
+    const x = 0.6 + col * 3.55, y = 2.7 + row * 1.2;
+    s.addShape(pres.shapes.RECTANGLE, { x, y, w: 3.45, h: 1.05, fill: { color: K.fill }, line: { color: K.fill }, objectName: "syndrome " + i });
+    T(s, [{ text: a, options: { bold: true, breakLine: true } }, { text: b }], { x: x + 0.15, y, w: 3.15, h: 1.05, fontSize: 16, valign: "middle" });
   });
-  s.addText("Диагноз: бласты в крови; в костном мозге — больше 25 % бластов", { x: 0.5, y: 4.2, w: 4.0, h: 0.6, fontSize: 13, bold: true, color: C.accent1, margin: 0, isTextBox: true });
-  src(s, "Источники: клин. рекомендации «ОЛЛ у детей» (2020); лекция № 6");
-  s.addNotes("Второй пример — лейкоз. Это злокачественная болезнь кроветворной ткани. Она начинается в костном мозге, а потом поражает другие органы. У ребёнка четыре синдрома: анемический — бледность и слабость; костно-суставной — боли в костях; пролиферативный — увеличены печень, селезёнка и лимфоузлы; геморрагический — кровотечения и синяки. Диагноз ставят по анализу крови и пункции костного мозга: если бластов больше 25 %, это острый лейкоз.");
+  T(s, bullets([
+    ["Диагностика:", " бласты в крови, «лейкемическое зияние»; в костном мозге — больше 25 % бластов."],
+    ["Лечение:", " химиотерапия, переливание компонентов крови, трансплантация костного мозга."],
+  ]), { x: 0.6, y: 5.2, w: 7.0, h: 1.65, fontSize: 16 });
+  await pic(s, "a40", [646, 0, 440, 454], 7.95, 1.45, 2.3, 2.3, "После химиотерапии");
+  await pic(s, "a40", [0, 481, 509, 344], 10.43, 1.45, 2.3, 2.3, "Увеличенный лимфоузел");
+  await pic(s, "a46", [0, 0, 545, 545], 7.95, 4.25, 4.78, 2.25, "Пункция костного мозга", "Схема пункции костного мозга");
+  src(s, "КР «Острый лимфобластный лейкоз у детей», 2020; учебный материал гр. 306; лекция № 6");
+  s.addNotes("Второй пример — лейкоз. Это злокачественная болезнь кроветворной ткани: она начинается в костном мозге и потом поражает другие органы. У ребёнка четыре синдрома: анемический, костно-суставной, пролиферативный и геморрагический. Диагноз ставят по анализу крови и пункции костного мозга: если бластов больше 25 %, это острый лейкоз. Лечение — химиотерапия, переливание компонентов крови и трансплантация костного мозга.");
 
-  // 6. Пример 3: Геморрагические диатезы
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Примеры" });
-  s.addText("Пример 3. Геморрагические диатезы", { placeholder: "title" });
-  const H = { bold: true, color: C.background1, fill: { color: C.text2 }, fontSize: 13, valign: "middle" };
-  const R = (t, o = {}) => ({ text: t, options: Object.assign({ fontSize: 12, color: C.text1, valign: "middle" }, o) });
-  const rows = [
-    [{ text: "", options: H }, { text: "Васкулит", options: H }, { text: "Тромбоцито-пения (ТП)", options: H }, { text: "Гемофилия А", options: H }],
-    [R("Что поражено", { bold: true }), R("стенка сосудов"), R("тромбоцитов мало"), R("нет VIII фактора")],
-    [R("Причина", { bold: true }), R("инфекция, аллергия"), R("антитела против тромбоцитов"), R("наследственная, болеют мальчики")],
-    [R("Признаки", { bold: true }), R("симметричная сыпь на ногах, боли в животе"), R("синяки разного цвета, кровь из носа"), R("гематомы, кровь в суставах")],
+  // ---------- 8. Геморрагические диатезы ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ТЕОРЕТИЧЕСКАЯ ЧАСТЬ", "Геморрагические диатезы");
+  const dz = [
+    ["b9", [0, 100, 1100, 725], "Васкулит: симметричная сыпь", "Геморрагический васкулит", "Поражены сосуды. Инфекция, аллергия. Сыпь на ногах, боли в животе."],
+    ["b25", [690, 0, 410, 825], "ТП: «шкура леопарда»", "Тромбоцитопеническая пурпура", "Мало тромбоцитов. Синяки разного цвета, кровь из носа."],
+    ["b38", [0, 0, 780, 575], "Гемофилия: гемартроз", "Гемофилия А", "Нет VIII фактора. Болеют мальчики. Гематомы, кровь в суставах."],
   ];
-  s.addTable(rows, { x: 0.5, y: 1.25, w: 6.2, colW: [1.15, 1.65, 1.7, 1.7], border: { type: "solid", pt: 0.75, color: "E9C7CD" }, fill: { color: C.background1 }, margin: 0.06, objectName: "diatheses table" });
-  s.addImage({ data: await crop("b25.jpg", 700, 0, 400, 825), x: 7.0, y: 1.25, w: 1.2, h: 2.48, objectName: "leopard skin", altText: "Симптом шкуры леопарда" });
-  s.addImage({ data: await crop("b38.jpg", 0, 0, 780, 575), x: 8.3, y: 1.25, w: 1.2, h: 0.88, objectName: "hemarthrosis", altText: "Гемартроз коленного сустава" });
-  s.addText("«Шкура леопарда» при ТП и гемартроз при гемофилии", { x: 7.0, y: 3.85, w: 2.5, h: 0.6, fontSize: 11, italic: true, color: C.accent4, margin: 0, isTextBox: true });
-  s.addText("Общее: склонность к повторным кровотечениям и кровоизлияниям", { x: 0.5, y: 4.55, w: 9, h: 0.4, fontSize: 14, bold: true, color: C.accent1, margin: 0, isTextBox: true });
-  src(s, "Источники: лекция № 16; презентация к лекции № 16");
-  s.addNotes("Третий пример — геморрагические диатезы. Это болезни, при которых ребёнок легко кровоточит. При геморрагическом васкулите поражается стенка сосудов, причина — инфекция и аллергия, сыпь симметричная, на ногах, бывают боли в животе. При тромбоцитопенической пурпуре мало тромбоцитов: синяки разного цвета — симптом «шкуры леопарда» — и кровотечения из носа. Гемофилия — наследственная болезнь мальчиков, не хватает восьмого фактора свёртывания, бывают гематомы и кровь в суставах.");
-
-  // 7. Сестринский процесс
-  pres.addSection({ title: "Сестринский процесс" });
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Сестринский процесс" });
-  s.addText("Сестринский процесс: 5 этапов", { placeholder: "title" });
-  const steps = [
-    ["FaSearch", "Обследование", "жалобы, осмотр, пульс, АД, t°"],
-    ["FaClipboardList", "Диагностика", "проблемы пациента"],
-    ["FaBullseye", "Планирование", "цели и план ухода"],
-    ["FaHandsHelping", "Реализация", "сестринские вмешательства"],
-    ["FaCheckCircle", "Оценка", "достигнута ли цель"],
-  ];
-  for (let i = 0; i < steps.length; i++) {
-    const [ic, h, d] = steps[i];
-    const x = 0.5 + i * 1.85;
-    await circleIcon(s, x + 0.5, 1.2, 0.7, ic, "step " + (i + 1));
-    if (i < 4) s.addShape(pres.shapes.LINE, { x: x + 1.3, y: 1.55, w: 0.95, h: 0, line: { color: C.accent3, width: 2, endArrowType: "triangle" }, objectName: "arrow " + (i + 1) });
-    s.addText(`${i + 1}. ${h}`, { x, y: 2.0, w: 1.7, h: 0.4, fontSize: 14, bold: true, color: C.text2, align: "center", margin: 0, isTextBox: true });
-    s.addText(d, { x, y: 2.4, w: 1.7, h: 0.6, fontSize: 12, color: C.text1, align: "center", valign: "top", margin: 0, isTextBox: true });
+  for (let i = 0; i < dz.length; i++) {
+    const [f, r, cap, h, d] = dz[i];
+    const x = 0.6 + i * 4.1;
+    await pic(s, f, r, x, 1.45, 3.93, 2.55, cap);
+    s.addShape(pres.shapes.RECTANGLE, { x, y: 4.45, w: 3.93, h: 1.75, fill: { color: K.fill }, line: { color: K.fill }, objectName: "disease " + i });
+    T(s, [{ text: h, options: { bold: true, breakLine: true } }, { text: d }], { x: x + 0.15, y: 4.5, w: 3.63, h: 1.65, fontSize: 16, valign: "middle" });
   }
-  card(s, 0.5, 3.3, 4.4, 1.35, "real problems");
-  s.addText([
-    { text: "Настоящие проблемы", options: { bold: true, color: C.text2, fontSize: 15, breakLine: true } },
-    { text: "слабость, бледность, кровотечения, боль, страх ребёнка и родителей" },
-  ], { x: 0.7, y: 3.4, w: 4.0, h: 1.15, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
-  card(s, 5.1, 3.3, 4.4, 1.35, "potential problems");
-  s.addText([
-    { text: "Потенциальные проблемы", options: { bold: true, color: C.text2, fontSize: 15, breakLine: true } },
-    { text: "инфекции, большая кровопотеря, анемия, геморрагический шок, отставание в развитии" },
-  ], { x: 5.3, y: 3.4, w: 4.0, h: 1.15, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
-  src(s, "Источник: Педиатрия / под ред. М. Ю. Рыкова, И. С. Долгополова, 2023");
-  s.addNotes("Теперь о сестринском процессе. Это метод работы медсестры, он состоит из пяти этапов: обследование, диагностика — то есть выявление проблем, планирование, реализация и оценка. При болезнях крови у ребёнка есть общие проблемы. Настоящие: слабость, бледность, кровотечения, боль, страх ребёнка и родителей. Потенциальные: инфекции, большая кровопотеря, анемия, геморрагический шок, отставание в развитии.");
+  T(s, [{ text: "Общее: ", options: { bold: true } }, { text: "склонность к повторным кровотечениям и кровоизлияниям." }], { x: 0.6, y: 6.35, w: 12.1, h: 0.45, fontSize: 17, valign: "middle" });
+  src(s, "лекция № 16 и презентация к ней; методические указания, тема 13");
+  s.addNotes("Третий пример — геморрагические диатезы, болезни, при которых ребёнок легко кровоточит. При геморрагическом васкулите поражены сосуды, причина — инфекция и аллергия, сыпь симметричная, на ногах, бывают боли в животе. При тромбоцитопенической пурпуре мало тромбоцитов: синяки разного цвета — симптом «шкуры леопарда», часто идёт кровь из носа. Гемофилия — наследственная болезнь мальчиков, не хватает восьмого фактора свёртывания, бывают гематомы и кровь в суставах.");
 
-  // 8. Уход по заболеваниям
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Сестринский процесс" });
-  s.addText("Сестринский уход: главное", { placeholder: "title" });
-  const care = [
-    ["FaAppleAlt", "ЖДА", ["режим дня, прогулки", "железо до еды, с соком, не с молоком", "питание: мясо, печень, гречка", "наблюдение 1 год"]],
-    ["FaShieldAlt", "Лейкоз", ["асептика, бокс, уборка 3 раза в день", "мягкий уход за кожей и ртом", "цитостатики: шкаф, респиратор", "поддержка семьи"]],
-    ["FaBandAid", "Диатезы", ["профилактика травм", "нельзя в/м уколы и аспирин", "постельный режим при кровотечении", "умение остановить кровотечение"]],
-  ];
-  for (let i = 0; i < care.length; i++) {
-    const x = 0.5 + i * 3.05;
-    card(s, x, 1.25, 2.9, 3.1, "care " + i);
-    await circleIcon(s, x + 0.2, 1.4, 0.6, care[i][0], "care icon " + i);
-    s.addText(care[i][1], { x: x + 0.95, y: 1.45, w: 1.8, h: 0.5, fontSize: 18, bold: true, color: C.text2, valign: "middle", margin: 0, isTextBox: true });
-    s.addText(care[i][2].map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < 3 } })), { x: x + 0.2, y: 2.2, w: 2.55, h: 2.05, fontSize: 13, color: C.text1, valign: "top", paraSpaceAfter: 4, margin: 0, isTextBox: true });
-  }
-  s.addText([
-    { text: "Для всех: ", options: { bold: true, color: C.accent1 } },
-    { text: "обучение семьи. Я составил(а) памятки: «Приём препаратов железа» и «Ребёнок с гемофилией»." },
-  ], { x: 0.5, y: 4.5, w: 9, h: 0.5, fontSize: 14, color: C.text1, margin: 0, isTextBox: true });
-  src(s, "Источники: лекции № 6 и № 16; методические указания (тема 13)");
-  s.addNotes("Для каждой болезни у сестринского ухода есть свои особенности. При железодефицитной анемии: режим дня и прогулки, правильный приём железа — до еды, с соком, не запивать молоком, питание с мясом и печенью, наблюдение один год. При лейкозе: асептика, бокс, уборка три раза в день, бережный уход за кожей и ртом, безопасная работа с цитостатиками и поддержка семьи. При геморрагических диатезах: профилактика травм, нельзя внутримышечные уколы и аспирин, постельный режим при кровотечении. Для всех болезней важно обучение семьи. Я составил(а) две памятки для родителей.");
+  // ---------- 9. Сестринский уход ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ДЕЯТЕЛЬНОСТЬ МЕДИЦИНСКОЙ СЕСТРЫ", "Сестринский уход при заболеваниях крови");
+  T(s, [{ text: "Сестринский процесс: ", options: { bold: true } }, { text: "обследование → проблемы пациента → цели и план → выполнение → оценка" }],
+    { x: 0.6, y: 1.35, w: 12.1, h: 0.4, fontSize: 16, valign: "middle" });
+  const HT = (t) => ({ text: t, options: { bold: true, fontFace: F, fontSize: 15, fill: { color: K.fill }, align: "center", valign: "middle" } });
+  const CT = (t, b) => ({ text: t, options: { fontFace: F, fontSize: 14, bold: !!b, valign: "middle" } });
+  s.addTable([
+    [HT("Заболевание"), HT("Главная проблема"), HT("Что делает медсестра")],
+    [CT("ЖДА", 1), CT("слабость, бледность"), CT("режим, прогулки; железо до еды с соком, не с молоком; питание с мясом и печенью")],
+    [CT("Лейкоз", 1), CT("риск инфекции"), CT("бокс, уборка 3 раза в день; уход за кожей и ртом; цитостатики — в защите")],
+    [CT("Васкулит", 1), CT("сыпь, боли в животе"), CT("строгий постельный режим; гипоаллергенная диета")],
+    [CT("ТП", 1), CT("кровотечения"), CT("постельный режим; нельзя аспирин; мягкая щётка")],
+    [CT("Гемофилия", 1), CT("кровь в суставах"), CT("нельзя в/м уколы; профилактика травм; фактор VIII по назначению")],
+  ], { x: 0.6, y: 1.9, w: 8.5, colW: [1.55, 2.25, 4.7], rowH: 0.8, border: { type: "solid", pt: 1, color: K.black }, color: K.black, objectName: "care table" });
+  await pic(s, "a55", [27, 0, 1073, 811], 9.4, 1.9, 3.33, 4.5, "Медсестра и ребёнок в боксе");
+  src(s, "лекции № 6 и № 16; методические указания, тема 13; учебный материал гр. 306");
+  s.addNotes("Медсестра работает по этапам сестринского процесса: обследование, выявление проблем, цели и план, выполнение и оценка. Для каждой болезни у ухода свои особенности. При анемии — режим, прогулки, правильный приём железа и питание. При лейкозе главная проблема — риск инфекции: бокс, уборка три раза в день, уход за кожей и ртом, защита при работе с цитостатиками. При васкулите — строгий постельный режим и гипоаллергенная диета. При тромбоцитопенической пурпуре — постельный режим, нельзя аспирин. При гемофилии нельзя делать внутримышечные уколы, главное — профилактика травм.");
 
-  // 9. Носовое кровотечение
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Сестринский процесс" });
-  s.addText("Помощь при носовом кровотечении", { placeholder: "title" });
-  s.addImage({ data: await crop("b33.jpg", 135, 85, 830, 740), x: 0.5, y: 1.3, w: 3.0, h: 2.67, rounding: true, objectName: "nosebleed", altText: "Носовое кровотечение у ребёнка" });
-  s.addText("Самое частое кровотечение при диатезах", { x: 0.5, y: 4.1, w: 3.0, h: 0.5, fontSize: 11, italic: true, color: C.accent4, margin: 0, isTextBox: true });
-  const nb = [
+  // ---------- 10. Неотложная помощь и обучение ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ДЕЯТЕЛЬНОСТЬ МЕДИЦИНСКОЙ СЕСТРЫ", "Неотложная помощь и обучение семьи");
+  T(s, "Носовое кровотечение", { x: 0.6, y: 1.45, w: 4.3, h: 0.4, fontSize: 18, bold: true });
+  T(s, [
     "Успокоить, усадить, голову вперёд",
     "Прижать крыло носа к перегородке",
     "Холод на переносицу",
     "Турунда с 3 % перекисью водорода",
     "Нет эффекта — лёд на затылок",
     "Измерить пульс и АД",
-    "Дать прохладную воду",
+    "Дать прохладной воды",
     "Более 10 минут — вызвать врача",
-  ];
-  nb.forEach((t, i) => {
-    const col = Math.floor(i / 4), row = i % 4;
-    const x = 3.85 + col * 2.9, y = 1.3 + row * 0.85;
-    s.addShape(pres.shapes.OVAL, { x, y: y + 0.08, w: 0.45, h: 0.45, fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "nb num " + (i + 1) });
-    s.addText(String(i + 1), { x, y: y + 0.08, w: 0.45, h: 0.45, fontSize: 14, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, isTextBox: true });
-    s.addText(nb[i], { x: x + 0.55, y, w: 2.2, h: 0.62, fontSize: 13, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
-  });
-  s.addText([
-    { text: "Нельзя: ", options: { bold: true, color: C.accent1 } },
-    { text: "запрокидывать голову назад — кровь попадёт в горло" },
-  ], { x: 3.85, y: 4.75, w: 5.65, h: 0.35, fontSize: 13, color: C.text1, margin: 0, isTextBox: true });
-  src(s, "Источник: методические указания к практическому занятию, тема 13");
-  s.addNotes("При всех геморрагических диатезах часто бывает носовое кровотечение. Медсестра должна уметь его остановить. Нужно успокоить ребёнка, усадить и наклонить голову вперёд. Прижать крыло носа к перегородке, положить холод на переносицу. Ввести турунду с перекисью водорода. Если не помогает — положить лёд на затылок. Измерить пульс и давление, дать попить прохладной воды. Если кровотечение не останавливается больше десяти минут — вызвать врача. Голову назад запрокидывать нельзя.");
+  ].map((t, i, a) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < a.length - 1, paraSpaceAfter: 5 } })),
+    { x: 0.6, y: 1.9, w: 4.4, h: 4.2, fontSize: 16 });
+  T(s, [{ text: "Нельзя: ", options: { bold: true } }, { text: "запрокидывать голову назад." }], { x: 0.6, y: 6.25, w: 4.4, h: 0.45, fontSize: 16 });
+  await pic(s, "b33", [135, 85, 830, 740], 5.25, 1.45, 2.6, 2.6, "Помощь ребёнку");
+  await pic(s, "b26", [0, 0, 440, 700], 5.25, 4.4, 2.6, 2.0, "Носовое кровотечение");
+  box(s, 8.15, 1.45, 4.58, 5.3, K.white, "memo");
+  T(s, "Памятка для родителей", { x: 8.35, y: 1.55, w: 4.2, h: 0.45, fontSize: 18, bold: true, align: "center" });
+  T(s, [
+    "Железо давать до еды, с соком; не запивать молоком.",
+    "Тёмный стул при приёме железа — норма.",
+    "Курс железа — не меньше 3 месяцев.",
+    "Ребёнку с гемофилией: без прыжков и велосипеда, можно плавать.",
+    "Не давать аспирин; в/м уколы — нельзя.",
+    "Кровь не останавливается, опух сустав — сразу к врачу.",
+  ].map((t, i, a) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < a.length - 1, paraSpaceAfter: 6 } })),
+    { x: 8.35, y: 2.1, w: 4.2, h: 4.55, fontSize: 15 });
+  src(s, "методические указания, тема 13 (алгоритм 2.4); лекции № 6 и № 16");
+  s.addNotes("При всех этих болезнях часто бывает носовое кровотечение. Медсестра успокаивает ребёнка, усаживает и наклоняет голову вперёд, прижимает крыло носа, кладёт холод на переносицу, вводит турунду с перекисью водорода. Если не помогает — лёд на затылок. Она измеряет пульс и давление. Если кровотечение идёт больше 10 минут, вызывает врача. Голову назад запрокидывать нельзя. Очень важно обучение семьи. Я составил две памятки для родителей: о приёме препаратов железа и о ребёнке с гемофилией. Главные правила — на слайде.");
 
-  // 10. Выводы + литература
-  pres.addSection({ title: "Заключение" });
-  s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "Заключение" });
-  s.addText("Выводы", { x: 0.5, y: 0.35, w: 5, h: 0.6, fontFace: THEME.headFontFace, fontSize: 30, bold: true, color: C.background1, margin: 0, isTextBox: true });
-  const vy = [
-    "Болезни крови у детей: анемии, лейкоз, геморрагические диатезы",
-    "У каждой болезни свои особенности ухода",
-    "Медсестра работает по этапам сестринского процесса",
-    "Главное — предупредить осложнения и научить семью",
-  ];
-  s.addText(vy.map((t, i) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < vy.length - 1 } })), { x: 0.5, y: 1.1, w: 4.9, h: 2.9, fontSize: 15, color: C.background1, paraSpaceAfter: 8, valign: "top", margin: 0, isTextBox: true });
-  s.addText("Спасибо за внимание!", { x: 0.5, y: 4.4, w: 4.9, h: 0.6, fontFace: THEME.headFontFace, fontSize: 24, bold: true, color: C.accent5, margin: 0, isTextBox: true });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 5.7, y: 0.35, w: 3.8, h: 4.85, rectRadius: 0.12, fill: { color: "8E1A2C" }, line: { color: "8E1A2C" }, objectName: "literature card" });
-  s.addText("Литература", { x: 5.9, y: 0.5, w: 3.4, h: 0.4, fontSize: 15, bold: true, color: C.accent5, margin: 0, isTextBox: true });
+  // ---------- 11. Заключение ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ЗАКЛЮЧЕНИЕ", "Заключение");
+  T(s, "В ходе выполнения работы мы решили все поставленные задачи и пришли к следующим выводам:", { x: 0.6, y: 1.4, w: 12.1, h: 0.45, fontSize: 17, italic: true });
+  T(s, [
+    "Кроветворение у детей проходит несколько периодов, нормы крови зависят от возраста — медсестра должна их знать.",
+    "Изучены три группы болезней: анемии, гемобластозы и геморрагические диатезы; самые частые — анемии.",
+    "При ЖДА главное — питание, режим и правильный приём железа не меньше 3 месяцев.",
+    "При лейкозе — асептика, бережный уход за кожей и ртом, безопасная работа с цитостатиками, поддержка семьи.",
+    "При геморрагических диатезах — профилактика травм, запрет в/м уколов, умение остановить кровотечение.",
+    "Разобран сестринский процесс на примере задачи; составлены две памятки для родителей.",
+  ].map((t, i, a) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < a.length - 1, paraSpaceAfter: 8 } })),
+    { x: 0.6, y: 1.95, w: 12.1, h: 4.3, fontSize: 18 });
+  T(s, "Таким образом, цель работы достигнута, поставленные задачи выполнены.", { x: 0.6, y: 6.35, w: 12.1, h: 0.45, fontSize: 18, bold: true });
+  s.addNotes("В ходе работы мы решили все задачи. Нормы крови у детей зависят от возраста. Болезни крови делятся на три группы, самые частые — анемии. При анемии главное — питание, режим и правильный приём железа. При лейкозе — асептика, бережный уход и поддержка семьи. При геморрагических диатезах — профилактика травм, запрет внутримышечных уколов и умение остановить кровотечение. Я разобрал сестринский процесс на примере задачи и составил две памятки. Цель работы достигнута.");
+
+  // ---------- 12. Источники + спасибо ----------
+  s = pres.addSlide({ masterName: "CONTENT" });
+  head(s, "ЗАКЛЮЧЕНИЕ", "Список использованных источников");
   const lit = [
-    "Педиатрия : учебник / под ред. М. Ю. Рыкова, И. С. Долгополова. — М., 2023.",
-    "Колпикова А. Г. и др. Сборник манипуляций по педиатрии. — СПб., 2024.",
-    "Пономарева Л. А., Старикова С. М. Сестринский уход в педиатрии. — СПб., 2024.",
-        "Лекции № 6 и № 16, презентации. — Красноярск : КрасГМУ, 2026.",
-    "Методические указания, тема 13 / сост. Н. Л. Филенкова, Н. В. Фукалова. — 2023.",
-    "Сестринский уход при заболеваниях органов кроветворения у детей : учебный материал, гр. 306. — 2020.",
-    "Клинические рекомендации МЗ РФ: «ЖДА» (2021), «ОЛЛ» (2024); ВОЗ: Anaemia (2023).",
+    "Anaemia : fact sheet / World Health Organization. – 2023. – URL: https://www.who.int.",
+    "Железодефицитная анемия : клинические рекомендации / Минздрав России. – 2021.",
+    "Острый лимфобластный лейкоз : клинические рекомендации / Минздрав России. – 2024.",
+    "Колпикова, А. Г. Сборник манипуляций по педиатрии : учебное пособие для СПО. – Санкт-Петербург : Лань, 2024.",
+    "Педиатрия : учебник / под ред. М. Ю. Рыкова, И. С. Долгополова. – Москва : ГЭОТАР-Медиа, 2023.",
+    "Пономарева, Л. А. Сестринский уход в педиатрии. Тестовые задания и ситуационные задачи : учебное пособие. – Санкт-Петербург : Лань, 2024.",
+    "Поликлиническая и неотложная педиатрия : учебник / под ред. А. С. Калмыкова. – Москва : ГЭОТАР-Медиа, 2023.",
+    "Сестринский уход в педиатрии : сборник методических указаний / сост. Н. Л. Филенкова, Н. В. Фукалова. – Красноярск : КрасГМУ, 2023.",
+    "Сестринский уход при заболеваниях органов кроветворения у детей : учебный материал, гр. 306. – 2020.",
+    "Особенности кроветворения у детей. Анемии. Гемобластозы; Геморрагические диатезы : лекции № 6 и № 16 с презентациями. – Красноярск : КрасГМУ, 2026.",
   ];
-  s.addText(lit.map((t, i) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < lit.length - 1 } })), { x: 5.9, y: 1.0, w: 3.45, h: 4.05, fontSize: 11, color: C.background1, paraSpaceAfter: 4, valign: "top", margin: 0, isTextBox: true });
-  s.addNotes("Выводы. Болезни органов кроветворения у детей — это анемии, лейкоз и геморрагические диатезы. У каждой болезни свои особенности ухода. Медсестра работает по этапам сестринского процесса. Главное — предупредить осложнения и научить семью ухаживать за ребёнком. Спасибо за внимание! Готов(а) ответить на ваши вопросы.");
+  T(s, lit.map((t, i, a) => ({ text: t, options: { bullet: { type: "number" }, breakLine: i < a.length - 1, paraSpaceAfter: 4 } })),
+    { x: 0.6, y: 1.45, w: 8.0, h: 5.4, fontSize: 13 });
+  s.addImage({ data: await crop("a25", [627, 352, 473, 473], 4.13 / 4.0), x: 9.2, y: 1.45, w: 3.53, h: 3.42, altText: "Мать кормит ребёнка грудью", objectName: "photo breastfeeding" });
+  s.addShape(pres.shapes.RECTANGLE, { x: 9.2, y: 1.45, w: 3.53, h: 3.42, fill: { type: "none" }, line: { color: K.grey, width: 0.75 }, objectName: "photo frame" });
+  T(s, "Спасибо за внимание!", { x: 9.2, y: 5.1, w: 3.53, h: 1.0, fontSize: 26, bold: true, align: "center", valign: "middle" });
+  T(s, "Сестринский уход при заболеваниях органов кроветворения у детей", { x: 9.2, y: 6.1, w: 3.53, h: 0.7, fontSize: 13, color: K.dgrey, align: "center" });
+  s.addNotes("Здесь список использованных источников: учебники, клинические рекомендации Минздрава России, материалы ВОЗ и лекции. Спасибо за внимание! Готов ответить на ваши вопросы.");
 
   await pres.writeFile({ fileName: OUT });
-  await applyTheme(OUT, THEME);
   console.log("written", OUT);
 })();
